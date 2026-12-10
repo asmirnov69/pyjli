@@ -1,0 +1,4 @@
+*~
+build/
+pyjli-venv/
+pyjli.egg-info/
