@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyjli"
+dynamic = ["version"]
+requires-python = ">=3.11"
+dependencies = [
+   "paho-mqtt"
+]
+
+[project.scripts]
+jupiterli = "jupiterli.cli:main" # jupiterli backend
+
+[tool.setuptools.dynamic]
+version = {file = ["version.txt"]}
+
+[tool.setuptools.packages.find]
+include = ["pyjli*"]
+
