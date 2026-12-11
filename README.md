@@ -1,6 +1,9 @@
 install to local venv:
 ```
+python3 -m venv pyjli-venv
+source pyjli-venv/bin/activate
 pip install https://github.com/asmirnov69/pyjli.git
+python examples/producer.py
 ```
 
 install to ROS2 python env:
