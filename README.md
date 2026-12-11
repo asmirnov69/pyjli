@@ -3,7 +3,7 @@ install to local venv:
 cd ~/tmp
 python3 -m venv pyjli-venv
 source pyjli-venv/bin/activate
-pip install https://github.com/asmirnov69/pyjli.git
+pip install "git+https://github.com/asmirnov69/pyjli.git"
 wget https://raw.githubusercontent.com/asmirnov69/pyjli/refs/heads/main/examples/producer.py
 python ./producer.py
 ```
