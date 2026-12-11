@@ -10,9 +10,6 @@ dependencies = [
    "paho-mqtt"
 ]
 
-[project.scripts]
-jupiterli = "jupiterli.cli:main" # jupiterli backend
-
 [tool.setuptools.dynamic]
 version = {file = ["version.txt"]}
 
