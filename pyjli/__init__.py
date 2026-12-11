@@ -9,14 +9,43 @@ run_id = str(uuid.uuid4())
 series_ids = {} # key => series_id
 run_serial_num = 0
 mqtcc = None
-db_access_server_url = "http://h1:8000/api/add-row"
 
-def save_run_dets(*, run_category):
+#JLIRC_CONFIG__ = ("h1", 8000, 1883)
+JLIRC_CONFIG__ = None
+
+def load_jlirc():
+    global JLIRC_CONFIG__
+
+    path = os.path.expanduser("~/.jlirc")
+    if not os.path.exists(path):
+        raise Exception("can't find ~/.jlirc")
+
+    with open(path, "r", encoding="utf-8") as file:
+        config = json.load(file)
+        if not "jli_server_host" in config:
+            raise Exception("can't find jli_server_host key in ~/.jlirc")
+        jli_server_host = config["jli_server_host"]
+        
+    JLIRC_CONFIG__ = (jli_server_host, 8000, 1883)
+
+def get_jlirc_config():
+    global JLIRC_CONFIG__
+    if JLIRC_CONFIG__ is None:
+        load_jlirc()
+    return JLIRC_CONFIG__
+
+def get_db_access_server_url():
+    jlirc_config = get_jlirc_config()
+    jli_server_host, jli_flask_port, jli_mqtt_port = jlirc_config
+    return f"http://{jli_server_host}:{jli_flask_port}/api/add-row"
+
+def save_run_dets(*, run_category, exe_label = None):
     global mqttc
     mqttc = mqtt.Client(CallbackAPIVersion.VERSION2)
     #mqttc.on_connect = on_connect
     #mqttc.on_message = on_message
-    mqttc.connect("h1", 1883, 60)
+    jli_server_host, _, jli_mqtt_port = get_jlirc_config()
+    mqttc.connect(jli_server_host, jli_mqtt_port, 60)
     mqttc.loop_start()
     
     global run_id
@@ -25,12 +54,18 @@ def save_run_dets(*, run_category):
     #print(f"process {pid}@{host} starting with run_id {run_id}")
     run_label = os.environ.get("RUN_LABEL")
     if run_label is None:
-        run_label = os.environ.get("RL")        
+        run_label = os.environ.get("RL")
 
-    rec = {"table__": "runs", "run_id": run_id, "run_category": run_category, "created_ts": time.time(), "host": host, "pid": pid, "argv0": sys.executable, "args": " ".join(sys.argv), "run_label": run_label}
+    if exe_label is None:
+        exe_label = sys.executable
+        if exe_label[0] == "/": # this is absolute path
+            exe_label = ".../" + os.path.split(exe_label)[-1]
+            
+
+    rec = {"table__": "runs", "run_id": run_id, "run_category": run_category, "created_ts": time.time(), "host": host, "pid": pid, "argv0": exe_label, "args": " ".join(sys.argv), "run_label": run_label}
     rec_js = json.dumps(rec)
     try:
-        req = urllib.request.Request(db_access_server_url, data=rec_js.encode("utf-8"), method="POST")
+        req = urllib.request.Request(get_db_access_server_url(), data=rec_js.encode("utf-8"), method="POST")
         req.add_header("Content-Type", "application/json")
         req.add_header("Accept", "application/json")
         with urllib.request.urlopen(req) as response:
@@ -48,7 +83,7 @@ def save_series_dets(series_id, run_id, key):
     global mqttc
     rec = {"table__": "series", "series_id": series_id, "run_id": run_id, "key": key}
     rec_js = json.dumps(rec)
-    req = urllib.request.Request(db_access_server_url, data=rec_js.encode("utf-8"), method="POST")
+    req = urllib.request.Request(get_db_access_server_url(), data=rec_js.encode("utf-8"), method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("Accept", "application/json")   
     with urllib.request.urlopen(req) as response:
